@@ -13,5 +13,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
+     Route::patch(
+        '/places/{place}/favorite',
+        [PlaceController::class, 'toggleFavorite']
+    );
     Route::apiResource('places', PlaceController::class);
 });

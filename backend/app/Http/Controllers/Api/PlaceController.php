@@ -16,7 +16,14 @@ class PlaceController extends Controller
     {
         $places = $request->user()
             ->places()
-            ->latest()
+            ->orderByDesc('is_favorite')
+            ->orderByRaw(
+            'CASE WHEN is_favorite = 1 THEN favorited_at END DESC'
+            )
+            ->orderByRaw(
+                'CASE WHEN is_favorite = 0 THEN created_at END DESC'
+            )
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([
@@ -138,4 +145,29 @@ class PlaceController extends Controller
             'message' => 'Tempat berhasil dihapus.',
         ]);
     }
+
+    // Menambahkan atau membatalkan status favorit tempat
+    public function toggleFavorite(Request $request, string $place)
+    {
+        // Mengambil tempat milik pengguna yang terautentikasi
+        $placeModel = $request->user()
+            ->places()
+            ->findOrFail($place);
+
+        // Membalik status favorit
+        $newStatus = !$placeModel->is_favorite;
+
+        // Menyimpan status dan waktu perubahan favorit
+        $placeModel->is_favorite = $newStatus;
+        $placeModel->favorited_at = $newStatus ? now() : null;
+        $placeModel->save();
+
+        return response()->json([
+            'message' => $newStatus
+                ? 'Tempat berhasil ditambahkan ke favorit.'
+                : 'Tempat berhasil dihapus dari favorit.',
+            'data' => $placeModel->fresh(),
+        ], 200);
+    }
+
 }

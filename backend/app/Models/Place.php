@@ -19,6 +19,8 @@ class Place extends Model
         'latitude',
         'longitude',
         'visit_date',
+        'is_favorite',
+        'favorited_at',
     ];
 
     protected function casts(): array
@@ -27,6 +29,8 @@ class Place extends Model
             'rating' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
+            'is_favorite' => 'boolean',
+            'favorited_at' => 'datetime',
             'visit_date' => 'date',
         ];
     }
