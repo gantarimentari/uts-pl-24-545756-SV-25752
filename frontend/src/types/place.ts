@@ -1,4 +1,3 @@
-
 export interface Place {
   id: number
   user_id: number
@@ -12,6 +11,8 @@ export interface Place {
   visit_date: string | null
   created_at: string
   updated_at: string
+  is_favorite: boolean
+  favorited_at: string | null
 }
 
 export interface PlacePayload {

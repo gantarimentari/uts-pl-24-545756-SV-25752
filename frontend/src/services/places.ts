@@ -53,3 +53,13 @@ export async function deletePlace(id: number): Promise<void> {
     method: 'DELETE',
   })
 }
+export async function toggleFavorite(id: number): Promise<Place> {
+  const response = await apiRequest<PlaceResponse>(
+    `/places/${id}/favorite`,
+    {
+      method: 'PATCH',
+    },
+  )
+
+  return response.data
+}
