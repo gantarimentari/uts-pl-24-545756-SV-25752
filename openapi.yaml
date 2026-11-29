@@ -1,0 +1,167 @@
+
+openapi: 3.0.3
+
+info:
+  title: PlaceLog Favorite Places API
+  version: 1.0.0
+  description: |
+    Kontrak API untuk menandai dan membatalkan tempat
+    favorit serta menampilkan daftar tempat sesuai
+    prioritas favorit pengguna.
+
+servers:
+  - url: http://localhost:8000/api
+
+security:
+  - bearerAuth: []
+
+paths:
+  /places:
+    get:
+      tags:
+        - Favorite Places
+      summary: Mengambil daftar tempat pengguna
+      description: |
+        Hanya mengembalikan tempat milik pengguna
+        yang terautentikasi.
+
+        Tempat favorit tampil sebelum nonfavorit.
+        Favorit diurutkan berdasarkan favorited_at DESC,
+        kemudian id DESC.
+
+        Nonfavorit diurutkan berdasarkan created_at DESC,
+        kemudian id DESC.
+      responses:
+        '200':
+          description: Daftar tempat berhasil diambil.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Place'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /places/{place}/favorite:
+    patch:
+      tags:
+        - Favorite Places
+      summary: Mengubah status favorit tempat
+      description: |
+        Membalik status favorit tempat milik pengguna.
+
+        Jika sebelumnya bukan favorit, status menjadi
+        favorit dan favorited_at diisi waktu saat ini.
+
+        Jika sebelumnya favorit, status menjadi
+        nonfavorit dan favorited_at menjadi null.
+
+        Endpoint tidak memerlukan request body.
+      parameters:
+        - name: place
+          in: path
+          required: true
+          description: ID tempat yang akan diubah.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Status favorit berhasil diperbarui.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token autentikasi Laravel Sanctum.
+
+  schemas:
+    Place:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        rating:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+        description:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        visit_date:
+          type: string
+          format: date
+          nullable: true
+        is_favorite:
+          type: boolean
+        favorited_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+  responses:
+    Unauthorized:
+      description: Pengguna belum terautentikasi.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Unauthenticated.
+
+    NotFound:
+      description: |
+        Tempat tidak ditemukan atau bukan milik
+        pengguna yang terautentikasi.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Not Found
