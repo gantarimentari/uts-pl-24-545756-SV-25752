@@ -1,41 +1,37 @@
+FROM php:8.3.37-cli-bookworm
 
-FROM php:8.3-cli-bookworm
-
-# Install library sistem dan ekstensi PHP untuk Laravel + MySQL
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    unzip \
-    libzip-dev \
-    libonig-dev \
-    libicu-dev \
-    && docker-php-ext-install \
-        pdo_mysql \
-        mbstring \
-        zip \
-        intl \
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
+    git unzip libzip-dev libonig-dev libicu-dev \
+    && docker-php-ext-install pdo_mysql mbstring zip intl \
     && rm -rf /var/lib/apt/lists/*
 
-# Ambil Composer dari image resmi
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Composer dengan versi terkunci
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/bin/composer
 
-#  direktori kerja di dalam container
 WORKDIR /var/www/html
 
-# Salin dependency manifest terlebih dahulu agar cache optimal
+# Salin dependency manifest
 COPY composer.json composer.lock ./
 
-# Install dependencies Laravel tanpa paket development
-RUN composer install \
+# Mengurangi download paralel untuk mengatasi timeout
+ENV COMPOSER_MAX_PARALLEL_HTTP=2
+
+# Install dependencies dengan cache
+RUN --mount=type=cache,target=/tmp/composer-cache \
+    COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
     --no-scripts \
     --optimize-autoloader
 
-# Salin seluruh source code Laravel
-COPY . .
+# Salin source code dengan ownership non-root
+COPY --chown=www-data:www-data . .
 
-# Jalankan script Laravel setelah source code tersedia
+# Persiapkan direktori Laravel
 RUN composer dump-autoload --optimize \
     && mkdir -p \
         storage/framework/cache \
@@ -43,10 +39,12 @@ RUN composer dump-autoload --optimize \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
-# Port aplikasi Laravel di dalam container
+# Jalankan aplikasi sebagai non-root
+USER www-data
+
 EXPOSE 8000
 
-# Jalankan Laravel ketika container dimulai
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]

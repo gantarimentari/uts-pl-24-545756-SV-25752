@@ -9,3 +9,6 @@ vendor/
 
 # Logs
 *.log
+
+# Temporary security audit reports
+trivy-*.txt
