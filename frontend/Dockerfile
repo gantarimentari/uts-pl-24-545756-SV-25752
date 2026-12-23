@@ -15,13 +15,11 @@ ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 # Stage 2: Runtime Nginx
-FROM nginx:1.28.3-alpine
+FROM nginx:1.30.9-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 RUN apk upgrade --no-cache
-
-COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 COPY --from=build --chown=nginx:nginx \
     /app/dist /usr/share/nginx/html
